@@ -77,7 +77,9 @@ def observation_row(res: dict) -> dict:
     vq = res.get("valueQuantity") or {}
     value_numeric = _to_number(vq.get("value"))
     if value_numeric is None:
-        value_numeric = _to_number(res.get("valueInteger")) or _to_number(res.get("valueDecimal"))
+        value_numeric = _to_number(res.get("valueInteger"))
+    if value_numeric is None:  # explicit None checks: 0 is a valid value
+        value_numeric = _to_number(res.get("valueDecimal"))
     value_text = res.get("valueString")
     if value_text is None and res.get("valueCodeableConcept"):
         vcc = res["valueCodeableConcept"]
