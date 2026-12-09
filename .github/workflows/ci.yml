@@ -74,8 +74,8 @@ jobs:
 
       - name: Deploy over SSH (forced command on server)
         env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
         run: |
           ssh -i ~/.ssh/deploy_key \
             -o IdentitiesOnly=yes \
