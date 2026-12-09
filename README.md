@@ -1,5 +1,7 @@
 # FHIR Ingest with Apache Airflow
 
+[![CI/CD](https://github.com/drojas400/fhir-ingest-airflow/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/drojas400/fhir-ingest-airflow/actions/workflows/ci.yml)
+
 Incremental, idempotent ingestion of FHIR R4 `Patient` and `Observation` resources
 from the public [HAPI FHIR](https://hapi.fhir.org/baseR4) test server into PostgreSQL,
 orchestrated with Apache Airflow 3, with an audit trail and data-quality checks.
@@ -113,6 +115,10 @@ REVOKE ALL ON DATABASE fhir FROM PUBLIC;
 SQL
 docker compose exec -T postgres psql -U fhir_etl -d fhir -c 'CREATE SCHEMA raw; CREATE SCHEMA core; CREATE SCHEMA audit;'
 for f in sql/*.sql; do docker compose exec -T postgres psql -U fhir_etl -d fhir -v ON_ERROR_STOP=1 -1 < "$f"; done
+tests/                    # DAG integrity tests (pytest)
+.github/workflows/ci.yml  # CI/CD pipeline
+ruff.toml                 # lint rules
+requirements-dev.txt      # dev/test dependencies (pinned via Airflow constraints)
 ```
 
 The UI listens on `127.0.0.1:8090` only. Unpause `fhir_ingest` and trigger a run.
@@ -130,6 +136,21 @@ It runs on a 2 vCPU / 3.7 GiB VPS that also serves production websites, so:
 - Docker daemon defaults: log rotation and `"ip": "127.0.0.1"`, so a port published without an
   explicit IP can never bypass the host firewall.
 
+## CI/CD
+
+Every push and pull request runs a GitHub Actions pipeline ([`ci.yml`](.github/workflows/ci.yml)):
+
+1. **Lint** with `ruff` (pycodestyle, pyflakes, import sorting).
+2. **DAG integrity tests** with `pytest`: the DAG folder imports with no errors, `fhir_ingest` is loaded, and its task set matches exactly what is expected.
+   The test environment is pinned to production (Airflow 3.3.1, Python 3.13) using Airflow's official constraints file.
+3. **Deploy** (only on `main`, only if 1–2 pass): the runner connects to the server over SSH and runs a fail-safe deploy script
+   (branch and clean-tree checks, `git merge --ff-only`, lock, log). Airflow picks up DAG changes from the mounted `dags/` folder.
+
+Security choices:
+- Secrets live in a GitHub **Environment** (`production`) restricted to the `main` branch.
+- The deploy key is dedicated and **restricted** on the server (`restrict` + forced command): it can only run the deploy script, with no shell.
+- The server's host key is pinned (`StrictHostKeyChecking=yes`).
+
 ## Project structure
 
 dags/
@@ -146,7 +167,7 @@ docker-compose.yaml # lightweight Airflow 3 stack
 
 ## Limitations and next steps
 
-- Unit tests for `transform.py` and CI (GitHub Actions) are not implemented yet.
+- Unit tests for `transform.py` are not implemented yet (CI currently covers linting and DAG integrity).
 - Add a deterministic tie-breaker to the sort (`_sort=_lastUpdated,_id`) and a source-vs-target
   count check as an automated quality check (today it was verified manually).
 - Validate the Cloudflare Access JWT in the tunnel as a second layer of protection.
