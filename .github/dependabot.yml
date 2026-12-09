@@ -1,0 +1,18 @@
+# Dependabot: weekly update PRs for GitHub Actions used in CI/CD.
+# pip is intentionally not tracked: apache-airflow must match the production image (apache/airflow:3.3.1),
+# so it is upgraded manually together with AIRFLOW_IMAGE on the server.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "America/Bogota"
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"
+    open-pull-requests-limit: 5
