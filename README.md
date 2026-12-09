@@ -95,6 +95,14 @@ single bad record never blocks a batch.
    and a run ended in the middle of that block. Because the next run uses `>= watermark`, it re-read
    the block and completed it; source and target counts were verified to match.
 
+4. **Integer zeros stored as NULL.** Unit tests added for `transform.py` showed that `valueInteger: 0`
+   was mapped to `value_numeric = NULL`: `_to_number(a) or _to_number(b)` treats `0` as falsy.
+   Fixed with explicit `is None` checks. A raw-vs-core reconciliation query found 194 affected
+   Observations, all "Pain severity 0-10" scores of 0 ("no pain"); the bug had biased the average
+   pain score upward from 3.43 to 3.57. They were backfilled from `raw.fhir_resource.payload`
+   (CSV backup, dry run with `ROLLBACK`, idempotent `UPDATE ... WHERE value_numeric IS NULL`),
+   without re-calling the API.
+
 ## Running it
 
 Requirements: Docker Engine with the Compose plugin, ~2 GB of free RAM.
@@ -142,6 +150,7 @@ Every push and pull request runs a GitHub Actions pipeline ([`ci.yml`](.github/w
 
 1. **Lint** with `ruff` (pycodestyle, pyflakes, import sorting).
 2. **DAG integrity tests** with `pytest`: the DAG folder imports with no errors, `fhir_ingest` is loaded, and its task set matches exactly what is expected.
+   Plus 38 parametrized unit tests for `fhir_lib/transform.py` (pure FHIR JSON -> row mapping, edge cases included).
    The test environment is pinned to production (Airflow 3.3.1, Python 3.13) using Airflow's official constraints file.
 3. **Deploy** (only on `main`, only if 1–2 pass): the runner connects to the server over SSH and runs a fail-safe deploy script
    (branch and clean-tree checks, `git merge --ff-only`, lock, log). Airflow picks up DAG changes from the mounted `dags/` folder.
@@ -167,7 +176,6 @@ docker-compose.yaml # lightweight Airflow 3 stack
 
 ## Limitations and next steps
 
-- Unit tests for `transform.py` are not implemented yet (CI currently covers linting and DAG integrity).
 - Add a deterministic tie-breaker to the sort (`_sort=_lastUpdated,_id`) and a source-vs-target
   count check as an automated quality check (today it was verified manually).
 - Validate the Cloudflare Access JWT in the tunnel as a second layer of protection.
