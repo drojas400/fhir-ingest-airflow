@@ -1,0 +1,4 @@
+# Same Airflow version as production (apache/airflow:3.3.1, Python 3.13)
+apache-airflow==3.3.1
+pytest
+ruff

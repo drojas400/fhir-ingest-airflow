@@ -50,7 +50,7 @@ def explore(rt):
     def sample():
         b = get(rt, {"_count": 3, "_sort": "-_lastUpdated"})
         print(f"  bundle type: {b.get('type')}")
-        print(f"  links: {[l['relation'] for l in b.get('link', [])]}")
+        print(f"  links: {[link['relation'] for link in b.get('link', [])]}")
         for e in b.get("entry", []):
             r = e["resource"]
             print(f"  - id={r.get('id')} lastUpdated={r.get('meta', {}).get('lastUpdated')} "
