@@ -17,8 +17,8 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timedelta, timezone
 
-from airflow.sdk.exceptions import AirflowFailException
 from airflow.sdk import Param, dag, get_current_context, task
+from airflow.sdk.exceptions import AirflowFailException
 
 RESOURCES = ["Patient", "Observation"]
 CONN_ID = "fhir_db"
