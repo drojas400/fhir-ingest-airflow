@@ -70,7 +70,7 @@ def iter_search_pages(
             if e.get("resource", {}).get("resourceType") == resource_type
         ]
         url = next(
-            (l["url"] for l in bundle.get("link", []) if l.get("relation") == "next"),
+            (link["url"] for link in bundle.get("link", []) if link.get("relation") == "next"),
             None,
         )
         query = None  # 'next' URLs already carry the paging token
