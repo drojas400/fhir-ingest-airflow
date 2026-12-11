@@ -133,7 +133,9 @@ The UI listens on `127.0.0.1:8090` only. Unpause `fhir_ingest` and trigger a run
 
 ## Deployment notes
 
-It runs on a 2 vCPU / 3.7 GiB VPS that also serves production websites, so:
+It was built on a 2 vCPU / 3.7 GiB VPS shared with production websites, which explains the limits below.
+Since December 2026 it runs on a dedicated data server (6 vCPU / 12 GB) alongside a Spark cluster;
+the same lightweight stack is kept as-is.
 
 - **LocalExecutor**, no Celery/Redis/worker/triggerer; one task at a time.
 - **Per-container memory limits** (API 640 MiB, scheduler 768 MiB, DAG processor 384 MiB,
